@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>1 Sol and a Dream - $1SOL Calculator</title>
+  <style>
+    :root{
+      --text: #E6E6F0;
+      --muted: rgba(230,230,240,0.75);
+      --card: rgba(0,0,0,0.28);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family: Inter, "Segoe UI", Roboto, system-ui, -apple-system; color:var(--text);
+      background: linear-gradient(270deg, #9945FF, #14F195, #00FFA3, #FF00C8);
+      background-size: 800% 800%;
+      animation: gradientShift 20s ease infinite;
+      -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+      padding:20px;
+    }
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .wrap{max-width:980px;margin:0 auto;}
+    header{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:64px;height:64px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;background:rgba(255,255,255,0.06)}
+    h1{margin:0;font-size:20px}
+    p.sub{margin:0;color:var(--muted);font-size:13px}
+    .meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .card{background:var(--card);padding:16px;border-radius:12px;margin-top:18px}
+    label{display:block;color:var(--muted);font-size:13px;margin-bottom:6px}
+    input{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:var(--text);margin-bottom:12px;font-size:15px}
+    .row{margin-bottom:8px}
+    .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .btn{padding:10px 12px;border-radius:10px;border:none;cursor:pointer;background:rgba(255,255,255,0.08);color:var(--text);font-weight:600}
+    .results{margin-top:12px;padding:12px;border-radius:10px;background:rgba(0,0,0,0.2);text-align:left}
+    .stat{display:flex;justify-content:space-between;margin-bottom:8px}
+    footer{margin-top:18px;color:var(--muted);font-size:13px;text-align:center}
+    @media (max-width:640px){header{gap:8px}.logo{width:56px;height:56px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">💭🌙</div>
+        <div>
+          <h1>1 Sol and a Dream (<strong>$1SOL</strong>)</h1>
+          <p class="sub">Memecoin gains calculator — enter SOL, current & target MC</p>
+        </div>
+      </div>
+      <div class="meta">
+        <div style="font-family:monospace;background:rgba(255,255,255,0.04);padding:8px 10px;border-radius:10px">CA: 5fA3Gepc3Xqzd1GBddXigUEjY5LSb4k6HkZb3jeHtwvh</div>
+        <a href="https://solscan.io/token/5fA3Gepc3Xqzd1GBddXigUEjY5LSb4k6HkZb3jeHtwvh" target="_blank" style="color:inherit;text-decoration:underline">View on Solscan ↗</a>
+      </div>
+    </header>
+
+    <div class="card" role="main">
+      <div class="row">
+        <label for="investSol">SOL to invest</label>
+        <input id="investSol" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 1.5" />
+      </div>
+      <div class="row">
+        <label for="currentMc">Current Market Cap (in SOL)</label>
+        <input id="currentMc" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 500000" />
+      </div>
+      <div class="row">
+        <label for="targetMc">Target Market Cap (in SOL)</label>
+        <input id="targetMc" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 1000000" />
+      </div>
+
+      <div class="actions">
+        <button id="calcBtn" class="btn">Calculate 🚀</button>
+        <button id="resetBtn" class="btn">Reset</button>
+        <div style="flex:1"></div>
+        <div style="font-size:13px;color:var(--muted)">Supply: 1,000,000,000 (9 decimals)</div>
+      </div>
+
+      <div id="error" style="color:#ff8080;margin-top:8px;display:none"></div>
+
+      <div class="results" id="results" aria-live="polite" style="display:none"></div>
+    </div>
+
+    <footer>&copy; 2025 1 Sol and a Dream. DYOR - This is not financial advice. Moon or doom? 🌙🚀</footer>
+  </div>
+
+  <script>
+    const TOTAL_SUPPLY = 1000000000;
+    const TICKER = "$1SOL";
+
+    function fmt(num, digits=6){
+      if(!isFinite(num)) return "—";
+      return Number(num).toLocaleString(undefined,{maximumFractionDigits:digits});
+    }
+
+    function validate(n){
+      return !(isNaN(n) || n <= 0);
+    }
+
+    document.getElementById('calcBtn').addEventListener('click', ()=>{
+      const invest = parseFloat(document.getElementById('investSol').value);
+      const currentMc = parseFloat(document.getElementById('currentMc').value);
+      const targetMc = parseFloat(document.getElementById('targetMc').value);
+      const errorEl = document.getElementById('error');
+      const resultsEl = document.getElementById('results');
+
+      errorEl.style.display = 'none';
+      resultsEl.style.display = 'none';
+      resultsEl.innerHTML = '';
+
+      if(!validate(invest)){ errorEl.textContent = "Please enter a positive number for SOL to invest."; errorEl.style.display='block'; return; }
+      if(!validate(currentMc)){ errorEl.textContent = "Please enter a positive number for current market cap."; errorEl.style.display='block'; return; }
+      if(!validate(targetMc)){ errorEl.textContent = "Please enter a positive number for target market cap."; errorEl.style.display='block'; return; }
+
+      const currentPrice = currentMc / TOTAL_SUPPLY;
+      const tokensBought = invest / currentPrice;
+      const targetPrice = targetMc / TOTAL_SUPPLY;
+      const valueAtTarget = tokensBought * targetPrice;
+      const profit = valueAtTarget - invest;
+      const roi = (profit / invest) * 100;
+
+      resultsEl.style.display = 'block';
+      resultsEl.innerHTML = `
+        <div class="stat"><div><strong>Current price</strong></div><div>${fmt(currentPrice,8)} SOL</div></div>
+        <div class="stat"><div><strong>Target price</strong></div><div>${fmt(targetPrice,8)} SOL</div></div>
+        <div class="stat"><div><strong>Tokens bought</strong></div><div>${fmt(tokensBought,6)} ${TICKER}</div></div>
+        <div class="stat"><div><strong>Value at target</strong></div><div>${fmt(valueAtTarget,6)} SOL</div></div>
+        <div class="stat"><div><strong>Profit</strong></div><div style="color:${profit>=0?'#b8f5d8':'#ff9b9b'}">${profit>=0?'+':''}${fmt(profit,6)} SOL</div></div>
+        <div class="stat"><div><strong>ROI</strong></div><div style="color:${roi>=0?'#b8f5d8':'#ff9b9b'}">${roi>=0?'+':''}${fmt(roi,2)} %</div></div>
+      `;
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', ()=>{
+      document.getElementById('investSol').value='';
+      document.getElementById('currentMc').value='';
+      document.getElementById('targetMc').value='';
+      document.getElementById('results').style.display='none';
+      document.getElementById('error').style.display='none';
+    });
+  </script>
+</body>
+</html>
